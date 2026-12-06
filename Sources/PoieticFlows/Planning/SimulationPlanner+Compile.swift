@@ -10,7 +10,7 @@ import PoieticCore
 extension SimulationPlanner {
     /// Create simulation objects from ordered list of snapshots.
     ///
-    func compileObjects(objects: [ObjectSnapshot], in world: World)
+    func compileObjects(objects: [ObjectVersion], in world: World)
     throws (PlanningError) -> [SimulationObject]
     {
         var result: [SimulationObject] = []
@@ -65,7 +65,7 @@ extension SimulationPlanner {
     /// - Returns: Computational representation of the object.
     /// - Throws: ``PlanningError`` when missing required component or an attribute.
     ///
-    func compileObject(_ object: ObjectSnapshot, entity: RuntimeEntity)
+    func compileObject(_ object: ObjectVersion, entity: RuntimeEntity)
     throws (PlanningError) -> ComputationalRepresentation
     {
         // FIXME: Precompute representation type (and add rep.type type) in sim ordering
@@ -114,7 +114,7 @@ extension SimulationPlanner {
     /// - Throws: ``PlanningError`` if there is an issue with parameters,
     ///   function names or other variable names in the expression.
     ///
-    func compileFormulaObject(_ object: ObjectSnapshot, entity: RuntimeEntity)
+    func compileFormulaObject(_ object: ObjectVersion, entity: RuntimeEntity)
     throws (PlanningError) -> ComputationalRepresentation
     {
         guard let component: ParsedExpressionComponent = entity.component()
@@ -163,7 +163,7 @@ extension SimulationPlanner {
     ///
     /// - SeeAlso: ``BoundGraphicalFunction``, ``Solver/evaluate(objectAt:with:)``
     ///
-    func compileGraphicalFunctionNode(_ object: ObjectSnapshot, entity: RuntimeEntity)
+    func compileGraphicalFunctionNode(_ object: ObjectVersion, entity: RuntimeEntity)
     throws (PlanningError) -> ComputationalRepresentation
     {
         let points:[Point] = object["graphical_function_points", default: []]
@@ -188,7 +188,7 @@ extension SimulationPlanner {
         return .graphicalFunction(boundFunc)
     }
    
-    func compileDelayNode(_ object: ObjectSnapshot, entity: RuntimeEntity)
+    func compileDelayNode(_ object: ObjectVersion, entity: RuntimeEntity)
     throws (PlanningError) -> ComputationalRepresentation
     {
         // TODO: What to do if the input is not numeric or not an atom?
@@ -234,7 +234,7 @@ extension SimulationPlanner {
         return .delay(compiled)
     }
 
-    func compileSmoothNode(_ object: ObjectSnapshot, entity: RuntimeEntity)
+    func compileSmoothNode(_ object: ObjectVersion, entity: RuntimeEntity)
     throws (PlanningError) -> ComputationalRepresentation
     {
         let smoothValueIndex = variables.allocateInternalNumeric(name: "smooth_value_\(object.objectID)",

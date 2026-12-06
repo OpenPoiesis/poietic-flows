@@ -12,9 +12,9 @@ import Testing
 extension TransientPlane {
     @discardableResult
     public func createEdge(_ type: ObjectType,
-                           origin: TransientObject,
-                           target: TransientObject,
-                           attributes: [String:Variant] = [:]) -> TransientObject {
+                           origin: ObjectDraft,
+                           target: ObjectDraft,
+                           attributes: [String:Variant] = [:]) -> ObjectDraft {
         precondition(type.topologyType == .edge, "Structural type mismatch")
         precondition(contains(origin.objectID), "Missing edge origin")
         precondition(contains(target.objectID), "Missing edge target")

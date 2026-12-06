@@ -100,7 +100,7 @@ public struct ParameterResolutionSystem: System {
         try resolveAuxiliaries(world, plane: plane, type: StockFlowDomain.Types.Smooth)
     }
 
-    public static func resolveFormulas(_ world: World, plane: DesignPlane) throws (InternalSystemError) {
+    public static func resolveFormulas(_ world: World, plane: CompositeVersion) throws (InternalSystemError) {
         let builtinKeys = BuiltinVariable.normalizedKeys
 
         for (entity, expression) in world.query(ParsedExpressionComponent.self) {
@@ -221,7 +221,7 @@ public struct ParameterResolutionSystem: System {
     ///
     /// - Requirement: The auxiliary should have one connected parameter.
     ///
-    public static func resolveAuxiliaries(_ world: World, plane: DesignPlane, type: ObjectType)
+    public static func resolveAuxiliaries(_ world: World, plane: CompositeVersion, type: ObjectType)
     throws (InternalSystemError)
     {
         for object in plane.filter(type: type) {

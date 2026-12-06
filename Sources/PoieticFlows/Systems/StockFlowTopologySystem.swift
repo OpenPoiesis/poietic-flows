@@ -29,7 +29,7 @@ public struct StockFlowTopologySystem: System {
         collectStocks(from: plane, in: world)
     }
     
-    static func collectFlowRates(from plane: DesignPlane, in world: World) {
+    static func collectFlowRates(from plane: CompositeVersion, in world: World) {
         for flow in plane.filter(type: StockFlowDomain.Types.FlowRate) {
             let entity = world.entity(flow.objectID)!
             
@@ -51,7 +51,7 @@ public struct StockFlowTopologySystem: System {
         }
     }
     
-    static public func collectStocks(from plane: DesignPlane, in world: World) {
+    static public func collectStocks(from plane: CompositeVersion, in world: World) {
         var filledByRate: [ObjectID:[ObjectID]] = [:] // Flows filling a stock
         var drainedByRate: [ObjectID:[ObjectID]] = [:] // Flows draining a stock
 

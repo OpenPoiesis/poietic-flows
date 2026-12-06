@@ -20,7 +20,7 @@ public struct StockFlowSimulationSettings: Component {
     ///
     /// - SeeAlso: ``StockFlowSimulation/SolverType``, ``StockFlowSimulation/FlowScaling``
     ///
-    public init(fromObject object: ObjectSnapshot) {
+    public init(fromObject object: ObjectVersion) {
         let solverType: String = object["solver_type"] ?? "euler"
         let flowScaling: String = object["flow_scaling"] ?? "outflow_first"
 
@@ -112,7 +112,7 @@ public struct SimulationSettings: Component {
     ///
     /// If the object has both `end_time` and `steps`, then `end_time` takes priority.
     ///
-    public init(fromObject object: ObjectSnapshot) {
+    public init(fromObject object: ObjectVersion) {
         let initialTime = object["initial_time", default: 0.0]
         let timeDelta = object["time_delta", default: 1.0]
         let solverType = object["solver_type", default: "euler"]

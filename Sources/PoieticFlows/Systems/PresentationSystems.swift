@@ -31,7 +31,7 @@ public struct ChartResolutionSystem: System {
         processSeries(world, plane: plane)
     }
 
-    static func processCharts(_ world: World, plane: DesignPlane) {
+    static func processCharts(_ world: World, plane: CompositeVersion) {
         for chartObject in plane.filter(type: StockFlowDomain.Types.Chart) {
             guard let chartEntity = world.entity(chartObject.objectID)
             else { continue }
@@ -40,7 +40,7 @@ public struct ChartResolutionSystem: System {
         }
     }
     
-    static func processSeries(_ world: World, plane: DesignPlane) {
+    static func processSeries(_ world: World, plane: CompositeVersion) {
 
         for seriesEdge in plane.filter(type: StockFlowDomain.Types.ChartSeries) {
             guard let seriesEntity = world.entity(seriesEdge.objectID),

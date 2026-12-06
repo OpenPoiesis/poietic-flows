@@ -14,11 +14,11 @@ import PoieticCore
 /// - **Produced by:** ``ComputationOrderSystem``
 ///
 public struct SimulationOrder: IntermediateSingleton {
-    internal init(objects: [ObjectSnapshot] = []) {
+    internal init(objects: [ObjectVersion] = []) {
         self.objects = objects
     }
     
     /// List of simulation objects in order of their computational dependency.
     ///
-    let objects: [ObjectSnapshot]
+    let objects: [ObjectVersion]
 }

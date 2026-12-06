@@ -51,7 +51,7 @@ public struct ComputationOrderSystem: System {
         world.setSingleton(orderComponent)
     }
     
-    static func filterSimulationObjects(plane: DesignPlane) -> [ObjectID:SimulationRole] {
+    static func filterSimulationObjects(plane: CompositeVersion) -> [ObjectID:SimulationRole] {
         var result: [ObjectID:SimulationRole] = [:]
         for object in plane.snapshots {
             let role: SimulationRole
@@ -74,7 +74,7 @@ public struct ComputationOrderSystem: System {
         return result
     }
     
-    static func orderedSnapshots(world: World, plane: DesignPlane) -> [(object: ObjectSnapshot, role: SimulationRole)]? {
+    static func orderedSnapshots(world: World, plane: CompositeVersion) -> [(object: ObjectVersion, role: SimulationRole)]? {
         // TODO: Replace with SimulationObject trait once we have it (there are practical reasons we don't yet)
         // TODO: Should we use Trait.Stock?
         let unordered = filterSimulationObjects(plane: plane)
@@ -118,7 +118,7 @@ public struct ComputationOrderSystem: System {
             return nil
         }
 
-        let result: [(object: ObjectSnapshot, role: SimulationRole)] = ordered.compactMap {
+        let result: [(object: ObjectVersion, role: SimulationRole)] = ordered.compactMap {
             guard let snapshot = plane[$0],
                   let role = unordered[$0]
             else { return nil }

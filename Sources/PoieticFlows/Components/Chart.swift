@@ -43,7 +43,7 @@ public struct Chart: Component {
         self.yAxis = Axis()
     }
     
-    public init(from object: ObjectSnapshot) {
+    public init(from object: ObjectVersion) {
         label = object.name
         xAxis = Axis(
             displayBounds: DisplayValueBounds(
