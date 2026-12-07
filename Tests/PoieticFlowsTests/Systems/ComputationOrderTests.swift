@@ -15,12 +15,12 @@ import Testing
     
     init() throws {
         self.design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
-        self.frame = design.createPlane()
+        self.frame = design.createVersion()
     }
     
     func accept(_ frame: TransientPlane) throws -> World {
         let accepted = try design.accept(frame)
-        let world = World(plane: accepted)
+        let world = World(version: accepted)
         return world
     }
     

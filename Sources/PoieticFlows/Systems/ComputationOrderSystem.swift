@@ -23,10 +23,10 @@ public struct ComputationOrderSystem: System {
     public static let IssueSourceName = "ComputationOrderSystem"
     
     public static func update(_ world: World) throws (InternalSystemError) {
-        guard let plane = world.plane
+        guard let composite = world.version
         else { return }
         
-        guard let snapshots = orderedSnapshots(world: world, plane: plane) else {
+        guard let snapshots = orderedSnapshots(world: world, composite: composite) else {
             return
         }
 
@@ -51,9 +51,9 @@ public struct ComputationOrderSystem: System {
         world.setSingleton(orderComponent)
     }
     
-    static func filterSimulationObjects(plane: CompositeVersion) -> [ObjectID:SimulationRole] {
+    static func filterSimulationObjects(composite: CompositeVersion) -> [ObjectID:SimulationRole] {
         var result: [ObjectID:SimulationRole] = [:]
-        for object in plane.snapshots {
+        for object in composite.objects {
             let role: SimulationRole
 
             // TODO: Should we use Trait.Stock?
@@ -74,12 +74,12 @@ public struct ComputationOrderSystem: System {
         return result
     }
     
-    static func orderedSnapshots(world: World, plane: CompositeVersion) -> [(object: ObjectVersion, role: SimulationRole)]? {
+    static func orderedSnapshots(world: World, composite: CompositeVersion) -> [(object: ObjectVersion, role: SimulationRole)]? {
         // TODO: Replace with SimulationObject trait once we have it (there are practical reasons we don't yet)
         // TODO: Should we use Trait.Stock?
-        let unordered = filterSimulationObjects(plane: plane)
+        let unordered = filterSimulationObjects(composite: composite)
 
-        let parameterEdges:[DesignObjectEdge] = plane.edges.filter {
+        let parameterEdges:[DesignObjectEdge] = composite.edges.filter {
             $0.object.type.matches(StockFlowDomain.Types.Parameter)
         }
 
@@ -119,7 +119,7 @@ public struct ComputationOrderSystem: System {
         }
 
         let result: [(object: ObjectVersion, role: SimulationRole)] = ordered.compactMap {
-            guard let snapshot = plane[$0],
+            guard let snapshot = composite[$0],
                   let role = unordered[$0]
             else { return nil }
             return (object: snapshot, role: role)

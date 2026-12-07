@@ -22,24 +22,24 @@ import PoieticCore
 ///
 public struct StockFlowTopologySystem: System {
     public static func update(_ world: World) throws (InternalSystemError) {
-        guard let plane = world.plane else { return }
+        guard let composite = world.version else { return }
         
         // Important: Keep the order: flows first, then stocks.
-        collectFlowRates(from: plane, in: world)
-        collectStocks(from: plane, in: world)
+        collectFlowRates(from: composite, in: world)
+        collectStocks(from: composite, in: world)
     }
     
-    static func collectFlowRates(from plane: CompositeVersion, in world: World) {
-        for flow in plane.filter(type: StockFlowDomain.Types.FlowRate) {
+    static func collectFlowRates(from composite: CompositeVersion, in world: World) {
+        for flow in composite.filter(type: StockFlowDomain.Types.FlowRate) {
             let entity = world.entity(flow.objectID)!
             
-            // We assume the plane edge requirements were satisfied,
+            // We assume the composite edge requirements were satisfied,
             // therefore there is at most one edge of each
-            let fills: ObjectID? = plane.outgoing(flow.objectID).first {
+            let fills: ObjectID? = composite.outgoing(flow.objectID).first {
                 $0.object.type.matches(StockFlowDomain.Types.Flow)
             }?.target
             
-            let drains: ObjectID? = plane.incoming(flow.objectID).first {
+            let drains: ObjectID? = composite.incoming(flow.objectID).first {
                 $0.object.type.matches(StockFlowDomain.Types.Flow)
             }?.origin
             
@@ -51,7 +51,7 @@ public struct StockFlowTopologySystem: System {
         }
     }
     
-    static public func collectStocks(from plane: CompositeVersion, in world: World) {
+    static public func collectStocks(from composite: CompositeVersion, in world: World) {
         var filledByRate: [ObjectID:[ObjectID]] = [:] // Flows filling a stock
         var drainedByRate: [ObjectID:[ObjectID]] = [:] // Flows draining a stock
 
@@ -62,7 +62,7 @@ public struct StockFlowTopologySystem: System {
         // Flows go from "key" to "value"
         var outflowStocks: [ObjectID:[ObjectID]] = [:] // [drained stock:[to filling stock]]
 
-        for flow in plane.filter(type: StockFlowDomain.Types.FlowRate) {
+        for flow in composite.filter(type: StockFlowDomain.Types.FlowRate) {
             let entity = world.entity(flow.objectID)!
             guard let component: FlowRate = entity.component() else {
                 continue
@@ -81,7 +81,7 @@ public struct StockFlowTopologySystem: System {
             }
         }
         
-        for stock in plane.filter(type: StockFlowDomain.Types.Stock) {
+        for stock in composite.filter(type: StockFlowDomain.Types.Stock) {
             let entity = world.entity(stock.objectID)!
             let component = Stock(
                 inflowRates: filledByRate[stock.objectID] ?? [],

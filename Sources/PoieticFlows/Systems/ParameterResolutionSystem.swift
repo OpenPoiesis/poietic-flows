@@ -93,14 +93,14 @@ public struct ParameterResolutionSystem: System {
     ]
 
     public static func update(_ world: World) throws (InternalSystemError) {
-        guard let plane = world.plane else { return }
-        try resolveFormulas(world, plane: plane)
-        try resolveAuxiliaries(world, plane: plane, type: StockFlowDomain.Types.GraphicalFunction)
-        try resolveAuxiliaries(world, plane: plane, type: StockFlowDomain.Types.Delay)
-        try resolveAuxiliaries(world, plane: plane, type: StockFlowDomain.Types.Smooth)
+        guard let composite = world.version else { return }
+        try resolveFormulas(world, composite: composite)
+        try resolveAuxiliaries(world, composite: composite, type: StockFlowDomain.Types.GraphicalFunction)
+        try resolveAuxiliaries(world, composite: composite, type: StockFlowDomain.Types.Delay)
+        try resolveAuxiliaries(world, composite: composite, type: StockFlowDomain.Types.Smooth)
     }
 
-    public static func resolveFormulas(_ world: World, plane: CompositeVersion) throws (InternalSystemError) {
+    public static func resolveFormulas(_ world: World, composite: CompositeVersion) throws (InternalSystemError) {
         let builtinKeys = BuiltinVariable.normalizedKeys
 
         for (entity, expression) in world.query(ParsedExpressionComponent.self) {
@@ -109,7 +109,7 @@ public struct ParameterResolutionSystem: System {
             let required = Self.requiredParameters(in: expression, excludeKeys: builtinKeys)
             var existing: [(parameterID: ObjectID, edgeID: ObjectID)] = []
             
-            for edge in plane.incoming(objectID) {
+            for edge in composite.incoming(objectID) {
                 guard edge.object.type.matches(StockFlowDomain.Types.Parameter) else { continue }
                 existing.append((parameterID: edge.origin, edgeID: edge.id))
             }
@@ -221,13 +221,13 @@ public struct ParameterResolutionSystem: System {
     ///
     /// - Requirement: The auxiliary should have one connected parameter.
     ///
-    public static func resolveAuxiliaries(_ world: World, plane: CompositeVersion, type: ObjectType)
+    public static func resolveAuxiliaries(_ world: World, composite: CompositeVersion, type: ObjectType)
     throws (InternalSystemError)
     {
-        for object in plane.filter(type: type) {
+        for object in composite.filter(type: type) {
             guard let entity = world.entity(object.objectID) else { continue }
             
-            let incomingParams = plane.incoming(object.objectID).filter {
+            let incomingParams = composite.incoming(object.objectID).filter {
                 $0.object.type.matches(StockFlowDomain.Types.Parameter)
             }
             let component: ResolvedParameters

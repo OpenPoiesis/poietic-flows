@@ -17,7 +17,7 @@ import Testing
 
     init() throws {
         self.design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
-        self.frame = design.createPlane()
+        self.frame = design.createVersion()
         self.checker = ConstraintChecker(design.metamodel)
     }
     

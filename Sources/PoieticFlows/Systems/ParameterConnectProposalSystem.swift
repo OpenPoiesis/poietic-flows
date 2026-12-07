@@ -76,7 +76,7 @@ public struct ParameterConnectionProposalSystem: System {
         
         let contained: Set<ObjectID>
         if let selection: Selection = world.singleton(),
-           let plane = world.plane
+           let plane = world.version
         {
             contained = Set(plane.contained(selection))
         }

@@ -21,7 +21,7 @@ import Testing
     }
     
     @Test func validParameterEdges() async throws {
-        let frame = design.createPlane()
+        let frame = design.createVersion()
         let stock = frame.createNode(StockFlowDomain.Types.Stock)
         let aux = frame.createNode(StockFlowDomain.Types.Auxiliary)
         let flow = frame.createNode(StockFlowDomain.Types.FlowRate)
@@ -46,7 +46,7 @@ import Testing
     }
     
     @Test func validateFlowEdges() async throws {
-        let frame = design.createPlane()
+        let frame = design.createVersion()
         let stock = frame.createNode(StockFlowDomain.Types.Stock)
         let inflow = frame.createNode(StockFlowDomain.Types.FlowRate)
         let outflow = frame.createNode(StockFlowDomain.Types.FlowRate)
@@ -87,7 +87,7 @@ import Testing
 
     }
     @Test func cloud() async throws {
-        let frame = design.createPlane()
+        let frame = design.createVersion()
         let cloud1 = frame.createNode(StockFlowDomain.Types.Cloud)
         let cloud2 = frame.createNode(StockFlowDomain.Types.Cloud)
         let inflow = frame.createNode(StockFlowDomain.Types.FlowRate)
@@ -102,7 +102,7 @@ import Testing
 
 //    @Test
     func inOutCloud() async throws {
-        let frame = design.createPlane()
+        let frame = design.createVersion()
         let cloud = frame.createNode(StockFlowDomain.Types.Cloud)
         let inflow = frame.createNode(StockFlowDomain.Types.FlowRate)
         let outflow = frame.createNode(StockFlowDomain.Types.FlowRate)
@@ -148,7 +148,7 @@ import Testing
 //    }
     
     @Test func graphicalFunctionOneParameter() async throws {
-        let frame = design.createPlane()
+        let frame = design.createVersion()
         let gf = frame.createNode(StockFlowDomain.Types.GraphicalFunction)
         let aux = frame.createNode(StockFlowDomain.Types.Auxiliary)
 

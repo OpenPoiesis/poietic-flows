@@ -15,12 +15,12 @@ import Testing
 
     init() throws {
         self.design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
-        self.frame = design.createPlane()
+        self.frame = design.createVersion()
     }
 
     func accept(_ frame: TransientPlane) throws -> World {
         let stable = try design.accept(frame)
-        return World(plane: stable)
+        return World(version: stable)
     }
 
     // MARK: - Basic Sanity Tests
@@ -114,12 +114,12 @@ import Testing
     
     init() throws {
         self.design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
-        self.frame = design.createPlane()
+        self.frame = design.createVersion()
     }
     
     func accept(_ frame: TransientPlane) throws -> World {
         let stable = try design.accept(frame)
-        let world = World(plane: stable)
+        let world = World(version: stable)
         try StockFlowTopologySystem.update(world)
         return world
     }

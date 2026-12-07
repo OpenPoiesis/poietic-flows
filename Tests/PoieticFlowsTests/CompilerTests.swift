@@ -33,7 +33,7 @@ extension TransientPlane {
     
     init() throws {
         self.design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
-        self.frame = design.createPlane()
+        self.frame = design.createVersion()
         self.world = World(design: design)
         self.world.addSchedule(Schedule(
             label: PlaneChangeSchedule.self,
@@ -43,7 +43,7 @@ extension TransientPlane {
    
     func acceptAndUpdate() throws {
         let accepted = try design.accept(frame)
-        world.setPlane(accepted)
+        world.setVersion(accepted)
         try world.run(schedule: PlaneChangeSchedule.self)
     }
     

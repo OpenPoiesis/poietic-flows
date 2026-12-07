@@ -25,14 +25,14 @@ public struct ChartResolutionSystem: System {
     ]
 
     public static func update(_ world: World) throws (InternalSystemError) {
-        guard let plane = world.plane else { return }
+        guard let composite = world.version else { return }
 
-        processCharts(world, plane: plane)
-        processSeries(world, plane: plane)
+        processCharts(world, composite: composite)
+        processSeries(world, composite: composite)
     }
 
-    static func processCharts(_ world: World, plane: CompositeVersion) {
-        for chartObject in plane.filter(type: StockFlowDomain.Types.Chart) {
+    static func processCharts(_ world: World, composite: CompositeVersion) {
+        for chartObject in composite.filter(type: StockFlowDomain.Types.Chart) {
             guard let chartEntity = world.entity(chartObject.objectID)
             else { continue }
             let chartComponent = Chart(from: chartObject)
@@ -40,12 +40,12 @@ public struct ChartResolutionSystem: System {
         }
     }
     
-    static func processSeries(_ world: World, plane: CompositeVersion) {
+    static func processSeries(_ world: World, composite: CompositeVersion) {
 
-        for seriesEdge in plane.filter(type: StockFlowDomain.Types.ChartSeries) {
+        for seriesEdge in composite.filter(type: StockFlowDomain.Types.ChartSeries) {
             guard let seriesEntity = world.entity(seriesEdge.objectID),
                   case .edge(let originID, let targetID) = seriesEdge.topology,
-                  let targetObject = plane[targetID],
+                  let targetObject = composite[targetID],
                   let targetEntity = world.entity(targetID),
                   let chartEntity = world.entity(originID)
             else { continue }
