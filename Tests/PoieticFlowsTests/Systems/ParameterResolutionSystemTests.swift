@@ -11,15 +11,15 @@ import Testing
 
 @Suite struct ParameterResolutionSystemTests {
     let design: Design
-    let plane: TransientPlane
+    let draft: TransientPlane
 
     init() throws {
         self.design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
-        self.plane = design.createVersion()
+        self.draft = design.createVersion()
     }
 
-    func accept(_ plane: TransientPlane) throws -> World {
-        let accepted = try design.accept(plane)
+    func accept(_ draft: TransientPlane) throws -> World {
+        let accepted = try design.accept(draft)
         return World(version: accepted)
     }
     
@@ -33,9 +33,9 @@ import Testing
 
     @Test func noComponentForNonFormulaNode() throws {
         // DesignInfo has no formula, so no ResolvedParametersComponent should be created
-        let info = plane.create(BasicDomain.Types.DesignInfo, topology: .unstructured)
+        let info = draft.create(BasicDomain.Types.DesignInfo, topology: .unstructured)
 
-        let world = try accept(plane)
+        let world = try accept(draft)
         try update(world)
 
         let entity = try #require(world.entity(info.objectID))
@@ -47,10 +47,10 @@ import Testing
 
     @Test func formulaWithoutParameters() throws {
         // Formula "1 + 1" requires no parameters
-        let aux = plane.createNode(StockFlowDomain.Types.Auxiliary,
+        let aux = draft.createNode(StockFlowDomain.Types.Auxiliary,
                                    name: "aux", attributes: ["formula": "1 + 1"])
 
-        let world = try accept(plane)
+        let world = try accept(draft)
         try update(world)
 
         let entity = try #require(world.entity(aux.objectID))
@@ -61,16 +61,16 @@ import Testing
 
     @Test func formulaWithCorrectParameter() throws {
         // Formula "x" with parameter x connected
-        let x = plane.createNode(StockFlowDomain.Types.Auxiliary,
+        let x = draft.createNode(StockFlowDomain.Types.Auxiliary,
                                  name: "x",
                                  attributes: ["formula": "10"])
-        let aux = plane.createNode(StockFlowDomain.Types.Auxiliary,
+        let aux = draft.createNode(StockFlowDomain.Types.Auxiliary,
                                    name: "consumer",
                                    attributes: ["formula": "x"])
 
-        plane.createEdge(StockFlowDomain.Types.Parameter, origin: x.objectID, target: aux.objectID)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: x.objectID, target: aux.objectID)
 
-        let world = try accept(plane)
+        let world = try accept(draft)
         try update(world)
 
         let entity = try #require(world.entity(aux.objectID))
@@ -84,16 +84,16 @@ import Testing
     
     @Test func formulaWithCorrectNormalizedParameter() throws {
         // Formula "x" with parameter x connected
-        let pg = plane.createNode(StockFlowDomain.Types.Auxiliary,
+        let pg = draft.createNode(StockFlowDomain.Types.Auxiliary,
                                   name: "population \n growth",
                                   attributes: ["formula": "10"])
-        let x = plane.createNode(StockFlowDomain.Types.Auxiliary,
+        let x = draft.createNode(StockFlowDomain.Types.Auxiliary,
                                  name: "x",
                                  attributes: ["formula": "population_growth"])
 
-        plane.createEdge(StockFlowDomain.Types.Parameter, origin: pg.objectID, target: x.objectID)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: pg.objectID, target: x.objectID)
 
-        let world = try accept(plane)
+        let world = try accept(draft)
         try update(world)
 
         let entity = try #require(world.entity(x.objectID))
@@ -107,16 +107,16 @@ import Testing
 
     @Test func formulaWithQuotedParameters() throws {
         // Formula "x" with parameter x connected
-        let pg = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "population  growth", attributes: ["formula": "10"])
-        let x = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "x", attributes: ["formula": "population_growth"])
-        let y = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "y", attributes: ["formula": "{Population Growth}"])
-        let z = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "z", attributes: ["formula": "{ Population growth }"])
+        let pg = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "population  growth", attributes: ["formula": "10"])
+        let x = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "x", attributes: ["formula": "population_growth"])
+        let y = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "y", attributes: ["formula": "{Population Growth}"])
+        let z = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "z", attributes: ["formula": "{ Population growth }"])
 
-        plane.createEdge(StockFlowDomain.Types.Parameter, origin: pg.objectID, target: x.objectID)
-        plane.createEdge(StockFlowDomain.Types.Parameter, origin: pg.objectID, target: y.objectID)
-        plane.createEdge(StockFlowDomain.Types.Parameter, origin: pg.objectID, target: z.objectID)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: pg.objectID, target: x.objectID)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: pg.objectID, target: y.objectID)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: pg.objectID, target: z.objectID)
 
-        let world = try accept(plane)
+        let world = try accept(draft)
         try update(world)
 
         let xEnt = try #require(world.entity(x.objectID))
@@ -137,9 +137,9 @@ import Testing
 
     @Test func formulaWithMissingParameter() throws {
         // Formula "x" without parameter connection
-        let aux = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "consumer", attributes: ["formula": "x"])
+        let aux = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "consumer", attributes: ["formula": "x"])
 
-        let world = try accept(plane)
+        let world = try accept(draft)
         try update(world)
 
         let entity = try #require(world.entity(aux.objectID))
@@ -153,14 +153,14 @@ import Testing
 
     @Test func formulaWithUnusedParameter() throws {
         // Formula "x" with unused parameter "y" connected
-        let x = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "x", attributes: ["formula": "10"])
-        let y = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "y", attributes: ["formula": "20"])
-        let aux = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "consumer", attributes: ["formula": "x"])
+        let x = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "x", attributes: ["formula": "10"])
+        let y = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "y", attributes: ["formula": "20"])
+        let aux = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "consumer", attributes: ["formula": "x"])
 
-        plane.createEdge(StockFlowDomain.Types.Parameter, origin: x.objectID, target: aux.objectID)
-        let unusedEdge = plane.createEdge(StockFlowDomain.Types.Parameter, origin: y.objectID, target: aux.objectID)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: x.objectID, target: aux.objectID)
+        let unusedEdge = draft.createEdge(StockFlowDomain.Types.Parameter, origin: y.objectID, target: aux.objectID)
 
-        let world = try accept(plane)
+        let world = try accept(draft)
         try update(world)
 
         let entity = try #require(world.entity(aux.objectID))
@@ -176,16 +176,16 @@ import Testing
 
     @Test func formulaWithMixedParameters() throws {
         // Formula "a + b" with: a correct, c unused, b missing
-        let a = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "a", attributes: ["formula": "10"])
-        let _ = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "b", attributes: ["formula": "20"])
-        let c = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "c", attributes: ["formula": "30"])
-        let aux = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "consumer", attributes: ["formula": "a + b"])
+        let a = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "a", attributes: ["formula": "10"])
+        let _ = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "b", attributes: ["formula": "20"])
+        let c = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "c", attributes: ["formula": "30"])
+        let aux = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "consumer", attributes: ["formula": "a + b"])
 
-        plane.createEdge(StockFlowDomain.Types.Parameter, origin: a.objectID, target: aux.objectID)
-        let edgeC = plane.createEdge(StockFlowDomain.Types.Parameter, origin: c.objectID, target: aux.objectID)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: a.objectID, target: aux.objectID)
+        let edgeC = draft.createEdge(StockFlowDomain.Types.Parameter, origin: c.objectID, target: aux.objectID)
         // Note: b is created but not connected
 
-        let world = try accept(plane)
+        let world = try accept(draft)
         try update(world)
 
         let entity = try #require(world.entity(aux.objectID))
@@ -202,9 +202,9 @@ import Testing
 
     @Test func formulaWithBuiltinVariable() throws {
         // Formula using "time" builtin - should not require connection
-        let aux = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "timer", attributes: ["formula": "time * 2"])
+        let aux = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "timer", attributes: ["formula": "time * 2"])
 
-        let world = try accept(plane)
+        let world = try accept(draft)
         try update(world)
 
         let entity = try #require(world.entity(aux.objectID))
@@ -215,16 +215,16 @@ import Testing
 
     @Test func formulaWithMultipleCorrectParameters() throws {
         // Formula "x + y + z" with all parameters connected
-        let x = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "x", attributes: ["formula": "1"])
-        let y = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "y", attributes: ["formula": "2"])
-        let z = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "z", attributes: ["formula": "3"])
-        let aux = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "sum", attributes: ["formula": "x + y + z"])
+        let x = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "x", attributes: ["formula": "1"])
+        let y = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "y", attributes: ["formula": "2"])
+        let z = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "z", attributes: ["formula": "3"])
+        let aux = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "sum", attributes: ["formula": "x + y + z"])
 
-        plane.createEdge(StockFlowDomain.Types.Parameter, origin: x.objectID, target: aux.objectID)
-        plane.createEdge(StockFlowDomain.Types.Parameter, origin: y.objectID, target: aux.objectID)
-        plane.createEdge(StockFlowDomain.Types.Parameter, origin: z.objectID, target: aux.objectID)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: x.objectID, target: aux.objectID)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: y.objectID, target: aux.objectID)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: z.objectID, target: aux.objectID)
 
-        let world = try accept(plane)
+        let world = try accept(draft)
         try update(world)
 
         let entity = try #require(world.entity(aux.objectID))
@@ -242,9 +242,9 @@ import Testing
 
     @Test func delayWithoutParameter() throws {
         // Delay node with no parameter - should error
-        let delay = plane.createNode(StockFlowDomain.Types.Delay, name: "delayed", attributes: ["delay_duration": 5])
+        let delay = draft.createNode(StockFlowDomain.Types.Delay, name: "delayed", attributes: ["delay_duration": 5])
 
-        let world = try accept(plane)
+        let world = try accept(draft)
         try update(world)
 
         let entity = try #require(world.entity(delay.objectID))
@@ -256,11 +256,11 @@ import Testing
 
     @Test func delayWithOneParameter() throws {
         // Delay node with one parameter - correct
-        let source = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "source", attributes: ["formula": "100"])
-        let delay = plane.createNode(StockFlowDomain.Types.Delay, name: "delayed", attributes: ["delay_duration": 5])
-        plane.createEdge(StockFlowDomain.Types.Parameter, origin: source.objectID, target: delay.objectID)
+        let source = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "source", attributes: ["formula": "100"])
+        let delay = draft.createNode(StockFlowDomain.Types.Delay, name: "delayed", attributes: ["delay_duration": 5])
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: source.objectID, target: delay.objectID)
 
-        let world = try accept(plane)
+        let world = try accept(draft)
         try update(world)
 
         let entity = try #require(world.entity(delay.objectID))
@@ -272,13 +272,13 @@ import Testing
     }
 
     @Test func delayWithTwoParameters() throws {
-        let source1 = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "source1", attributes: ["formula": "100"])
-        let source2 = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "source2", attributes: ["formula": "100"])
-        let delay = plane.createNode(StockFlowDomain.Types.Delay, name: "delayed", attributes: ["delay_duration": 5])
-        let edge1 = plane.createEdge(StockFlowDomain.Types.Parameter, origin: source1.objectID, target: delay.objectID)
-        let edge2 = plane.createEdge(StockFlowDomain.Types.Parameter, origin: source2.objectID, target: delay.objectID)
+        let source1 = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "source1", attributes: ["formula": "100"])
+        let source2 = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "source2", attributes: ["formula": "100"])
+        let delay = draft.createNode(StockFlowDomain.Types.Delay, name: "delayed", attributes: ["delay_duration": 5])
+        let edge1 = draft.createEdge(StockFlowDomain.Types.Parameter, origin: source1.objectID, target: delay.objectID)
+        let edge2 = draft.createEdge(StockFlowDomain.Types.Parameter, origin: source2.objectID, target: delay.objectID)
 
-        let world = try accept(plane)
+        let world = try accept(draft)
         try update(world)
 
         let entity = try #require(world.entity(delay.objectID))
@@ -290,16 +290,16 @@ import Testing
     // MARK: - Other auxiliaries
 
     @Test func correctOneParameterAuxiliaries() throws {
-        let source = plane.createNode(StockFlowDomain.Types.Auxiliary, name: "source", attributes: ["formula": "100"])
-        let gf = plane.createNode(StockFlowDomain.Types.GraphicalFunction, name: "lookup")
-        let delay = plane.createNode(StockFlowDomain.Types.Delay, name: "delayed", attributes: ["delay_duration": 5])
-        let smooth = plane.createNode(StockFlowDomain.Types.Smooth, name: "smoothed", attributes: ["window_time": 5])
+        let source = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "source", attributes: ["formula": "100"])
+        let gf = draft.createNode(StockFlowDomain.Types.GraphicalFunction, name: "lookup")
+        let delay = draft.createNode(StockFlowDomain.Types.Delay, name: "delayed", attributes: ["delay_duration": 5])
+        let smooth = draft.createNode(StockFlowDomain.Types.Smooth, name: "smoothed", attributes: ["window_time": 5])
 
-        plane.createEdge(StockFlowDomain.Types.Parameter, origin: source.objectID, target: gf.objectID)
-        plane.createEdge(StockFlowDomain.Types.Parameter, origin: source.objectID, target: delay.objectID)
-        plane.createEdge(StockFlowDomain.Types.Parameter, origin: source.objectID, target: smooth.objectID)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: source.objectID, target: gf.objectID)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: source.objectID, target: delay.objectID)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: source.objectID, target: smooth.objectID)
 
-        let world = try accept(plane)
+        let world = try accept(draft)
         try update(world)
 
         let gfEnt = try #require(world.entity(gf.objectID))

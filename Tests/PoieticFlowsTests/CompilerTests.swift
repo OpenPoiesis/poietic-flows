@@ -19,9 +19,9 @@ extension TransientPlane {
         precondition(contains(origin.objectID), "Missing edge origin")
         precondition(contains(target.objectID), "Missing edge target")
 
-        let snapshot = create(type, topology: .edge(origin.objectID, target.objectID), attributes: attributes)
+        let draft = create(type, topology: .edge(origin.objectID, target.objectID), attributes: attributes)
         
-        return snapshot
+        return draft
     }
 
 }

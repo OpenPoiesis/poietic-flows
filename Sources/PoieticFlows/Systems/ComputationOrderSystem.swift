@@ -26,14 +26,14 @@ public struct ComputationOrderSystem: System {
         guard let composite = world.version
         else { return }
         
-        guard let snapshots = orderedSnapshots(world: world, composite: composite) else {
+        guard let ordered = orderedObjects(world: world, composite: composite) else {
             return
         }
 
         var stocks: [ObjectID] = []
         var flows: [ObjectID] = []
         
-        for (object, role) in snapshots {
+        for (object, role) in ordered {
             guard let entity = world.entity(object.objectID) else { continue  /* Error? */ }
 
             switch role {
@@ -45,7 +45,7 @@ public struct ComputationOrderSystem: System {
             entity.setComponent(role)
         }
         
-        let objects = snapshots.map { $0.object }
+        let objects = ordered.map { $0.object }
         let orderComponent = SimulationOrder( objects: objects )
         
         world.setSingleton(orderComponent)
@@ -74,7 +74,7 @@ public struct ComputationOrderSystem: System {
         return result
     }
     
-    static func orderedSnapshots(world: World, composite: CompositeVersion) -> [(object: ObjectVersion, role: SimulationRole)]? {
+    static func orderedObjects(world: World, composite: CompositeVersion) -> [(object: ObjectVersion, role: SimulationRole)]? {
         // TODO: Replace with SimulationObject trait once we have it (there are practical reasons we don't yet)
         // TODO: Should we use Trait.Stock?
         let unordered = filterSimulationObjects(composite: composite)
@@ -119,10 +119,10 @@ public struct ComputationOrderSystem: System {
         }
 
         let result: [(object: ObjectVersion, role: SimulationRole)] = ordered.compactMap {
-            guard let snapshot = composite[$0],
+            guard let object = composite[$0],
                   let role = unordered[$0]
             else { return nil }
-            return (object: snapshot, role: role)
+            return (object: object, role: role)
         }
         return result
     }
