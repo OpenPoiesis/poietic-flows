@@ -20,7 +20,7 @@ import Testing
 
     func accept(_ frame: TransientPlane) throws -> World {
         let stable = try design.accept(frame)
-        return World(version: stable)
+        return World(design: design, version: stable)
     }
 
     // MARK: - Basic Sanity Tests
@@ -119,7 +119,7 @@ import Testing
     
     func accept(_ frame: TransientPlane) throws -> World {
         let stable = try design.accept(frame)
-        let world = World(version: stable)
+        let world = World(design: design, version: stable)
         try StockFlowTopologySystem.update(world)
         return world
     }

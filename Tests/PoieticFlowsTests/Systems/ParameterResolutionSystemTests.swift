@@ -20,7 +20,7 @@ import Testing
 
     func accept(_ draft: TransientPlane) throws -> World {
         let accepted = try design.accept(draft)
-        return World(version: accepted)
+        return World(design: design, version: accepted)
     }
     
     func update(_ world: World) throws {

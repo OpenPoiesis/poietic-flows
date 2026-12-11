@@ -20,7 +20,7 @@ import Testing
     
     func accept(_ frame: TransientPlane) throws -> World {
         let accepted = try design.accept(frame)
-        let world = World(version: accepted)
+        let world = World(design: design, version: accepted)
         
         try NameNormalizationSystem.update(world)
         try NameValidationSystem.update(world)
