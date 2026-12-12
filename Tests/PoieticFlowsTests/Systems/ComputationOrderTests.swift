@@ -11,14 +11,14 @@ import Testing
 
 @Suite struct SimulationOrderDependencySystemTests {
     let design: Design
-    let frame: TransientPlane
+    let frame: CompositeDraft
     
     init() throws {
         self.design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
         self.frame = design.createVersion()
     }
     
-    func accept(_ frame: TransientPlane) throws -> World {
+    func accept(_ frame: CompositeDraft) throws -> World {
         let accepted = try design.accept(frame)
         let world = World(design: design, version: accepted)
         return world

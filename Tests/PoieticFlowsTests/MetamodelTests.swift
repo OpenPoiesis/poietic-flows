@@ -12,7 +12,7 @@ import Testing
 
 @Suite struct FlowsMetamodelTest {
     let design: Design
-    let frame: TransientPlane
+    let frame: CompositeDraft
     let checker: ConstraintChecker
 
     init() throws {

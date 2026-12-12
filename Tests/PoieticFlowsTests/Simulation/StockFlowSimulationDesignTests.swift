@@ -14,7 +14,7 @@ import Testing
 @Suite struct StockFlowSimulationDesignTests {
     let solverType: StockFlowSimulation.SolverType
     let design: Design
-    let frame: TransientPlane
+    let frame: CompositeDraft
     let world: World
 
     init() throws {

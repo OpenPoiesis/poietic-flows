@@ -9,7 +9,7 @@ import Testing
 @testable import PoieticFlows
 @testable import PoieticCore
 
-extension TransientPlane {
+extension CompositeDraft {
     @discardableResult
     public func createEdge(_ type: ObjectType,
                            origin: ObjectDraft,
@@ -28,7 +28,7 @@ extension TransientPlane {
 
 @Suite struct CompilerTest {
     let design: Design
-    let frame: TransientPlane
+    let frame: CompositeDraft
     let world: World
     
     init() throws {

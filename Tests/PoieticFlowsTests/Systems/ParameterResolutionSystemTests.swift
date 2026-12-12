@@ -11,14 +11,14 @@ import Testing
 
 @Suite struct ParameterResolutionSystemTests {
     let design: Design
-    let draft: TransientPlane
+    let draft: CompositeDraft
 
     init() throws {
         self.design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
         self.draft = design.createVersion()
     }
 
-    func accept(_ draft: TransientPlane) throws -> World {
+    func accept(_ draft: CompositeDraft) throws -> World {
         let accepted = try design.accept(draft)
         return World(design: design, version: accepted)
     }
