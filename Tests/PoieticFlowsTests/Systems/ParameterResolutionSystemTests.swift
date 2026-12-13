@@ -11,16 +11,20 @@ import Testing
 
 @Suite struct ParameterResolutionSystemTests {
     let design: Design
+    let transaction: Transaction
     let draft: CompositeDraft
 
     init() throws {
         self.design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
-        self.draft = design.createVersion()
+        self.transaction = design.beginTransaction()
+        self.draft = transaction.createComposite()
     }
 
     func accept(_ draft: CompositeDraft) throws -> World {
-        let accepted = try design.accept(draft)
-        return World(design: design, version: accepted)
+        try design.commit(transaction)
+        let composite = try #require(design.version(draft.id))
+        let world = World(design: design, version: composite)
+        return world
     }
     
     func update(_ world: World) throws {

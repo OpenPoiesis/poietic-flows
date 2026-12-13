@@ -13,53 +13,55 @@ import Testing
     let metamodel: Metamodel
     let design: Design
     let checker: ConstraintChecker
-    
+    let transaction: Transaction
+    let draft: CompositeDraft
+
     init() throws {
         self.metamodel = StockFlowDomain.StockFlowBaseMetamodel
         self.design = Design(metamodel: self.metamodel)
+        self.transaction = design.beginTransaction()
+        self.draft = transaction.createComposite()
         self.checker = ConstraintChecker(metamodel)
     }
     
     @Test func validParameterEdges() async throws {
-        let frame = design.createVersion()
-        let stock = frame.createNode(StockFlowDomain.Types.Stock)
-        let aux = frame.createNode(StockFlowDomain.Types.Auxiliary)
-        let flow = frame.createNode(StockFlowDomain.Types.FlowRate)
+        let stock = draft.createNode(StockFlowDomain.Types.Stock)
+        let aux = draft.createNode(StockFlowDomain.Types.Auxiliary)
+        let flow = draft.createNode(StockFlowDomain.Types.FlowRate)
         
-        let aux_aux = frame.createEdge(StockFlowDomain.Types.Parameter, origin: aux.objectID, target: aux.objectID)
-        try checker.validate(edge: frame.edge(aux_aux.objectID)!, in: frame)
+        let aux_aux = draft.createEdge(StockFlowDomain.Types.Parameter, origin: aux.objectID, target: aux.objectID)
+        try checker.validate(edge: draft.edge(aux_aux.objectID)!, in: draft)
         
-        let stock_aux = frame.createEdge(StockFlowDomain.Types.Parameter, origin: stock.objectID, target: aux.objectID)
-        try checker.validate(edge: frame.edge(stock_aux.objectID)!, in: frame)
+        let stock_aux = draft.createEdge(StockFlowDomain.Types.Parameter, origin: stock.objectID, target: aux.objectID)
+        try checker.validate(edge: draft.edge(stock_aux.objectID)!, in: draft)
         
-        let flow_aux = frame.createEdge(StockFlowDomain.Types.Parameter, origin: flow.objectID, target: aux.objectID)
-        try checker.validate(edge: frame.edge(flow_aux.objectID)!, in: frame)
+        let flow_aux = draft.createEdge(StockFlowDomain.Types.Parameter, origin: flow.objectID, target: aux.objectID)
+        try checker.validate(edge: draft.edge(flow_aux.objectID)!, in: draft)
         
-        let aux_flow = frame.createEdge(StockFlowDomain.Types.Parameter, origin: aux.objectID, target: flow.objectID)
-        try checker.validate(edge: frame.edge(aux_flow.objectID)!, in: frame)
+        let aux_flow = draft.createEdge(StockFlowDomain.Types.Parameter, origin: aux.objectID, target: flow.objectID)
+        try checker.validate(edge: draft.edge(aux_flow.objectID)!, in: draft)
         
-        let stock_flow = frame.createEdge(StockFlowDomain.Types.Parameter, origin: stock.objectID, target: flow.objectID)
-        try checker.validate(edge: frame.edge(stock_flow.objectID)!, in: frame)
+        let stock_flow = draft.createEdge(StockFlowDomain.Types.Parameter, origin: stock.objectID, target: flow.objectID)
+        try checker.validate(edge: draft.edge(stock_flow.objectID)!, in: draft)
         
-        let flow_flow = frame.createEdge(StockFlowDomain.Types.Parameter, origin: flow.objectID, target: flow.objectID)
-        try checker.validate(edge: frame.edge(flow_flow.objectID)!, in: frame)
+        let flow_flow = draft.createEdge(StockFlowDomain.Types.Parameter, origin: flow.objectID, target: flow.objectID)
+        try checker.validate(edge: draft.edge(flow_flow.objectID)!, in: draft)
     }
     
     @Test func validateFlowEdges() async throws {
-        let frame = design.createVersion()
-        let stock = frame.createNode(StockFlowDomain.Types.Stock)
-        let inflow = frame.createNode(StockFlowDomain.Types.FlowRate)
-        let outflow = frame.createNode(StockFlowDomain.Types.FlowRate)
+        let stock = draft.createNode(StockFlowDomain.Types.Stock)
+        let inflow = draft.createNode(StockFlowDomain.Types.FlowRate)
+        let outflow = draft.createNode(StockFlowDomain.Types.FlowRate)
 
-        let stock_outflow = frame.createEdge(StockFlowDomain.Types.Flow, origin: stock.objectID, target: outflow.objectID)
-        try checker.validate(edge: frame.edge(stock_outflow.objectID)!, in: frame)
+        let stock_outflow = draft.createEdge(StockFlowDomain.Types.Flow, origin: stock.objectID, target: outflow.objectID)
+        try checker.validate(edge: draft.edge(stock_outflow.objectID)!, in: draft)
 
-        let inflow_stock = frame.createEdge(StockFlowDomain.Types.Flow, origin: inflow.objectID, target: stock.objectID)
-        try checker.validate(edge: frame.edge(inflow_stock.objectID)!, in: frame)
+        let inflow_stock = draft.createEdge(StockFlowDomain.Types.Flow, origin: inflow.objectID, target: stock.objectID)
+        try checker.validate(edge: draft.edge(inflow_stock.objectID)!, in: draft)
 
-        let inflow_outflow = frame.createEdge(StockFlowDomain.Types.Flow, origin: inflow.objectID, target: outflow.objectID)
+        let inflow_outflow = draft.createEdge(StockFlowDomain.Types.Flow, origin: inflow.objectID, target: outflow.objectID)
         #expect {
-            try checker.validate(edge: frame.edge(inflow_outflow.objectID)!, in: frame)
+            try checker.validate(edge: draft.edge(inflow_outflow.objectID)!, in: draft)
         }
         throws: {
             guard let error = $0 as? EdgeRuleViolation else {
@@ -71,9 +73,9 @@ import Testing
             }
         }
 
-        let stock_stock = frame.createEdge(StockFlowDomain.Types.Flow, origin: stock.objectID, target: stock.objectID)
+        let stock_stock = draft.createEdge(StockFlowDomain.Types.Flow, origin: stock.objectID, target: stock.objectID)
         #expect {
-            try checker.validate(edge: frame.edge(stock_stock.objectID)!, in: frame)
+            try checker.validate(edge: draft.edge(stock_stock.objectID)!, in: draft)
         }
         throws: {
             guard let error = $0 as? EdgeRuleViolation else {
@@ -87,30 +89,28 @@ import Testing
 
     }
     @Test func cloud() async throws {
-        let frame = design.createVersion()
-        let cloud1 = frame.createNode(StockFlowDomain.Types.Cloud)
-        let cloud2 = frame.createNode(StockFlowDomain.Types.Cloud)
-        let inflow = frame.createNode(StockFlowDomain.Types.FlowRate)
-        let outflow = frame.createNode(StockFlowDomain.Types.FlowRate)
+        let cloud1 = draft.createNode(StockFlowDomain.Types.Cloud)
+        let cloud2 = draft.createNode(StockFlowDomain.Types.Cloud)
+        let inflow = draft.createNode(StockFlowDomain.Types.FlowRate)
+        let outflow = draft.createNode(StockFlowDomain.Types.FlowRate)
 
-        let inflow_cloud = frame.createEdge(StockFlowDomain.Types.Flow, origin: inflow.objectID, target: cloud1.objectID)
-        try checker.validate(edge: frame.edge(inflow_cloud.objectID)!, in: frame)
+        let inflow_cloud = draft.createEdge(StockFlowDomain.Types.Flow, origin: inflow.objectID, target: cloud1.objectID)
+        try checker.validate(edge: draft.edge(inflow_cloud.objectID)!, in: draft)
 
-        let cloud_outflow = frame.createEdge(StockFlowDomain.Types.Flow, origin: cloud2.objectID, target: outflow.objectID)
-        try checker.validate(edge: frame.edge(cloud_outflow.objectID)!, in: frame)
+        let cloud_outflow = draft.createEdge(StockFlowDomain.Types.Flow, origin: cloud2.objectID, target: outflow.objectID)
+        try checker.validate(edge: draft.edge(cloud_outflow.objectID)!, in: draft)
     }
 
 //    @Test
     func inOutCloud() async throws {
-        let frame = design.createVersion()
-        let cloud = frame.createNode(StockFlowDomain.Types.Cloud)
-        let inflow = frame.createNode(StockFlowDomain.Types.FlowRate)
-        let outflow = frame.createNode(StockFlowDomain.Types.FlowRate)
+        let cloud = draft.createNode(StockFlowDomain.Types.Cloud)
+        let inflow = draft.createNode(StockFlowDomain.Types.FlowRate)
+        let outflow = draft.createNode(StockFlowDomain.Types.FlowRate)
 
-        let _ = frame.createEdge(StockFlowDomain.Types.Flow, origin: inflow.objectID, target: cloud.objectID)
-        let cloud_outflow = frame.createEdge(StockFlowDomain.Types.Flow, origin: cloud.objectID, target: outflow.objectID)
+        let _ = draft.createEdge(StockFlowDomain.Types.Flow, origin: inflow.objectID, target: cloud.objectID)
+        let cloud_outflow = draft.createEdge(StockFlowDomain.Types.Flow, origin: cloud.objectID, target: outflow.objectID)
         #expect {
-            try checker.validate(edge: frame.edge(cloud_outflow.objectID)!, in: frame)
+            try checker.validate(edge: draft.edge(cloud_outflow.objectID)!, in: draft)
         }
         throws: {
             guard let error = $0 as? EdgeRuleViolation else {
@@ -148,16 +148,15 @@ import Testing
 //    }
     
     @Test func graphicalFunctionOneParameter() async throws {
-        let frame = design.createVersion()
-        let gf = frame.createNode(StockFlowDomain.Types.GraphicalFunction)
-        let aux = frame.createNode(StockFlowDomain.Types.Auxiliary)
+        let gf = draft.createNode(StockFlowDomain.Types.GraphicalFunction)
+        let aux = draft.createNode(StockFlowDomain.Types.Auxiliary)
 
-        let param1 = frame.createEdge(StockFlowDomain.Types.Parameter, origin: aux, target: gf)
-        try checker.validate(edge: frame.edge(param1.objectID)!, in: frame)
+        let param1 = draft.createEdge(StockFlowDomain.Types.Parameter, origin: aux, target: gf)
+        try checker.validate(edge: draft.edge(param1.objectID)!, in: draft)
 
-        let param2 = frame.createEdge(StockFlowDomain.Types.Parameter, origin: aux, target: gf)
+        let param2 = draft.createEdge(StockFlowDomain.Types.Parameter, origin: aux, target: gf)
         #expect {
-            try checker.validate(edge: frame.edge(param2.objectID)!, in: frame)
+            try checker.validate(edge: draft.edge(param2.objectID)!, in: draft)
         }
         throws: {
             guard let error = $0 as? EdgeRuleViolation else {

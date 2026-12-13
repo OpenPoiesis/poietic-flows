@@ -11,24 +11,28 @@ import Testing
 
 @Suite struct FlowTopologySystemTests {
     let design: Design
-    let frame: CompositeDraft
+    let transaction: Transaction
+    let draft: CompositeDraft
 
     init() throws {
         self.design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
-        self.frame = design.createVersion()
+        self.transaction = design.beginTransaction()
+        self.draft = transaction.createComposite()
     }
 
     func accept(_ frame: CompositeDraft) throws -> World {
-        let stable = try design.accept(frame)
-        return World(design: design, version: stable)
+        try design.commit(transaction)
+        let composite = try #require(design.version(draft.id))
+        let world = World(design: design, version: composite)
+        return world
     }
 
     // MARK: - Basic Sanity Tests
 
     @Test func isolatedFlowRate() throws {
-        let flowRate = frame.createNode(StockFlowDomain.Types.FlowRate, name: "isolated")
+        let flowRate = draft.createNode(StockFlowDomain.Types.FlowRate, name: "isolated")
 
-        let world = try accept(frame)
+        let world = try accept(draft)
         try StockFlowTopologySystem.update(world)
 
         let component: FlowRate = try #require(world.entity(flowRate.objectID)?.component())
@@ -39,11 +43,11 @@ import Testing
     // MARK: - Single Connection Scenarios
 
     @Test func flowRateDrainingStock() throws {
-        let stock = frame.createNode(StockFlowDomain.Types.Stock,name: "stock")
-        let flowRate = frame.createNode(StockFlowDomain.Types.FlowRate, name: "drain")
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: stock, target: flowRate)
+        let stock = draft.createNode(StockFlowDomain.Types.Stock,name: "stock")
+        let flowRate = draft.createNode(StockFlowDomain.Types.FlowRate, name: "drain")
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: stock, target: flowRate)
 
-        let world = try accept(frame)
+        let world = try accept(draft)
         try StockFlowTopologySystem.update(world)
 
         let component: FlowRate = try #require(world.entity(flowRate.objectID)?.component())
@@ -52,11 +56,11 @@ import Testing
     }
 
     @Test func flowRateFillingStock() throws {
-        let flowRate = frame.createNode(StockFlowDomain.Types.FlowRate, name: "fill")
-        let stock = frame.createNode(StockFlowDomain.Types.Stock, name: "stock")
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: flowRate, target: stock)
+        let flowRate = draft.createNode(StockFlowDomain.Types.FlowRate, name: "fill")
+        let stock = draft.createNode(StockFlowDomain.Types.Stock, name: "stock")
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: flowRate, target: stock)
 
-        let world = try accept(frame)
+        let world = try accept(draft)
         try StockFlowTopologySystem.update(world)
 
         let component: FlowRate = try #require(world.entity(flowRate.objectID)?.component())
@@ -65,14 +69,14 @@ import Testing
     }
 
     @Test func flowRateBetweenStocks() throws {
-        let source = frame.createNode(StockFlowDomain.Types.Stock, name: "source")
-        let flowRate = frame.createNode(StockFlowDomain.Types.FlowRate, name: "transfer")
-        let target = frame.createNode(StockFlowDomain.Types.Stock, name: "target")
+        let source = draft.createNode(StockFlowDomain.Types.Stock, name: "source")
+        let flowRate = draft.createNode(StockFlowDomain.Types.FlowRate, name: "transfer")
+        let target = draft.createNode(StockFlowDomain.Types.Stock, name: "target")
 
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: source, target: flowRate)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: flowRate, target: target)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: source, target: flowRate)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: flowRate, target: target)
 
-        let world = try accept(frame)
+        let world = try accept(draft)
         try StockFlowTopologySystem.update(world)
 
         let component: FlowRate = try #require(world.entity(flowRate.objectID)?.component())
@@ -81,14 +85,14 @@ import Testing
     }
 
     @Test func flowRateBetweenClouds() throws {
-        let source = frame.createNode(StockFlowDomain.Types.Cloud, name: "source")
-        let flowRate = frame.createNode(StockFlowDomain.Types.FlowRate, name: "transfer")
-        let target = frame.createNode(StockFlowDomain.Types.Cloud, name: "target")
+        let source = draft.createNode(StockFlowDomain.Types.Cloud, name: "source")
+        let flowRate = draft.createNode(StockFlowDomain.Types.FlowRate, name: "transfer")
+        let target = draft.createNode(StockFlowDomain.Types.Cloud, name: "target")
 
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: source, target: flowRate)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: flowRate, target: target)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: source, target: flowRate)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: flowRate, target: target)
 
-        let world = try accept(frame)
+        let world = try accept(draft)
         try StockFlowTopologySystem.update(world)
 
         let component: FlowRate = try #require(world.entity(flowRate.objectID)?.component())
@@ -99,9 +103,9 @@ import Testing
     // MARK: - Priority Handling
 
     @Test func flowRateWithExplicitPriority() throws {
-        let flowRate = frame.createNode(StockFlowDomain.Types.FlowRate, name: "priority_flow", attributes: ["priority": 5])
+        let flowRate = draft.createNode(StockFlowDomain.Types.FlowRate, name: "priority_flow", attributes: ["priority": 5])
 
-        let world = try accept(frame)
+        let world = try accept(draft)
         try StockFlowTopologySystem.update(world)
 
         let component: FlowRate = try #require(world.entity(flowRate.objectID)?.component())
@@ -110,26 +114,28 @@ import Testing
 
 @Suite struct StockTopologySystemTests {
     let design: Design
-    let frame: CompositeDraft
+    let transaction: Transaction
+    let draft: CompositeDraft
     
     init() throws {
         self.design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
-        self.frame = design.createVersion()
+        self.transaction = design.beginTransaction()
+        self.draft = transaction.createComposite()
     }
     
     func accept(_ frame: CompositeDraft) throws -> World {
-        let stable = try design.accept(frame)
-        let world = World(design: design, version: stable)
-        try StockFlowTopologySystem.update(world)
+        try design.commit(transaction)
+        let composite = try #require(design.version(draft.id))
+        let world = World(design: design, version: composite)
         return world
     }
     
     // MARK: - Basic Sanity Tests
     
     @Test func isolatedStock() throws {
-        let stock = frame.createNode(StockFlowDomain.Types.Stock, name: "isolated")
+        let stock = draft.createNode(StockFlowDomain.Types.Stock, name: "isolated")
         
-        let world = try accept(frame)
+        let world = try accept(draft)
         
         try StockFlowTopologySystem.update(world)
 
@@ -144,11 +150,11 @@ import Testing
     // MARK: - Single Flow Scenarios
     
     @Test func stockWithOneInflow() throws {
-        let flowRate = frame.createNode(StockFlowDomain.Types.FlowRate, name: "inflow")
-        let stock = frame.createNode(StockFlowDomain.Types.Stock, name: "stock")
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: flowRate, target: stock)
+        let flowRate = draft.createNode(StockFlowDomain.Types.FlowRate, name: "inflow")
+        let stock = draft.createNode(StockFlowDomain.Types.Stock, name: "stock")
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: flowRate, target: stock)
         
-        let world = try accept(frame)
+        let world = try accept(draft)
         
         try StockFlowTopologySystem.update(world)
 
@@ -160,11 +166,11 @@ import Testing
     }
     
     @Test func stockWithOneOutflow() throws {
-        let stock = frame.createNode(StockFlowDomain.Types.Stock, name: "stock")
-        let flowRate = frame.createNode(StockFlowDomain.Types.FlowRate, name: "outflow")
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: stock, target: flowRate)
+        let stock = draft.createNode(StockFlowDomain.Types.Stock, name: "stock")
+        let flowRate = draft.createNode(StockFlowDomain.Types.FlowRate, name: "outflow")
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: stock, target: flowRate)
         
-        let world = try accept(frame)
+        let world = try accept(draft)
         
         try StockFlowTopologySystem.update(world)
 
@@ -176,14 +182,14 @@ import Testing
     }
     
     @Test func stockWithInflowAndOutflow() throws {
-        let inflow = frame.createNode(StockFlowDomain.Types.FlowRate, name: "inflow")
-        let stock = frame.createNode(StockFlowDomain.Types.Stock, name: "stock")
-        let outflow = frame.createNode(StockFlowDomain.Types.FlowRate, name: "outflow")
+        let inflow = draft.createNode(StockFlowDomain.Types.FlowRate, name: "inflow")
+        let stock = draft.createNode(StockFlowDomain.Types.Stock, name: "stock")
+        let outflow = draft.createNode(StockFlowDomain.Types.FlowRate, name: "outflow")
         
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: inflow, target: stock)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: stock, target: outflow)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: inflow, target: stock)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: stock, target: outflow)
         
-        let world = try accept(frame)
+        let world = try accept(draft)
         
         try StockFlowTopologySystem.update(world)
 
@@ -197,18 +203,18 @@ import Testing
     // MARK: - Multiple Flow Scenarios
     
     @Test func stockWithMultipleInflowsAndOutflows() throws {
-        let inflow1 = frame.createNode(StockFlowDomain.Types.FlowRate, name: "inflow1")
-        let inflow2 = frame.createNode(StockFlowDomain.Types.FlowRate, name: "inflow2")
-        let stock = frame.createNode(StockFlowDomain.Types.Stock, name: "stock")
-        let outflow1 = frame.createNode(StockFlowDomain.Types.FlowRate, name: "outflow1")
-        let outflow2 = frame.createNode(StockFlowDomain.Types.FlowRate, name: "outflow2")
+        let inflow1 = draft.createNode(StockFlowDomain.Types.FlowRate, name: "inflow1")
+        let inflow2 = draft.createNode(StockFlowDomain.Types.FlowRate, name: "inflow2")
+        let stock = draft.createNode(StockFlowDomain.Types.Stock, name: "stock")
+        let outflow1 = draft.createNode(StockFlowDomain.Types.FlowRate, name: "outflow1")
+        let outflow2 = draft.createNode(StockFlowDomain.Types.FlowRate, name: "outflow2")
         
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: inflow1, target: stock)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: inflow2, target: stock)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: stock, target: outflow1)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: stock, target: outflow2)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: inflow1, target: stock)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: inflow2, target: stock)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: stock, target: outflow1)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: stock, target: outflow2)
         
-        let world = try accept(frame)
+        let world = try accept(draft)
         
         try StockFlowTopologySystem.update(world)
 
@@ -224,14 +230,14 @@ import Testing
     // MARK: - Transitive Stock Relationships
     
     @Test func twoStocksConnectedByFlow() throws {
-        let stockA = frame.createNode(StockFlowDomain.Types.Stock, name: "A")
-        let flowRate = frame.createNode(StockFlowDomain.Types.FlowRate, name: "transfer")
-        let stockB = frame.createNode(StockFlowDomain.Types.Stock, name: "B")
+        let stockA = draft.createNode(StockFlowDomain.Types.Stock, name: "A")
+        let flowRate = draft.createNode(StockFlowDomain.Types.FlowRate, name: "transfer")
+        let stockB = draft.createNode(StockFlowDomain.Types.Stock, name: "B")
         
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: stockA, target: flowRate)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: flowRate, target: stockB)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: stockA, target: flowRate)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: flowRate, target: stockB)
         
-        let world = try accept(frame)
+        let world = try accept(draft)
         
         try StockFlowTopologySystem.update(world)
 
@@ -248,18 +254,18 @@ import Testing
     
     @Test func chainOfThreeStocks() throws {
         // A → flowAB → B → flowBC → C
-        let stockA = frame.createNode(StockFlowDomain.Types.Stock, name: "A")
-        let flowAB = frame.createNode(StockFlowDomain.Types.FlowRate, name: "AB")
-        let stockB = frame.createNode(StockFlowDomain.Types.Stock, name: "B")
-        let flowBC = frame.createNode(StockFlowDomain.Types.FlowRate, name: "BC")
-        let stockC = frame.createNode(StockFlowDomain.Types.Stock, name: "C")
+        let stockA = draft.createNode(StockFlowDomain.Types.Stock, name: "A")
+        let flowAB = draft.createNode(StockFlowDomain.Types.FlowRate, name: "AB")
+        let stockB = draft.createNode(StockFlowDomain.Types.Stock, name: "B")
+        let flowBC = draft.createNode(StockFlowDomain.Types.FlowRate, name: "BC")
+        let stockC = draft.createNode(StockFlowDomain.Types.Stock, name: "C")
         
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: stockA, target: flowAB)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: flowAB, target: stockB)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: stockB, target: flowBC)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: flowBC, target: stockC)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: stockA, target: flowAB)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: flowAB, target: stockB)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: stockB, target: flowBC)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: flowBC, target: stockC)
         
-        let world = try accept(frame)
+        let world = try accept(draft)
         
         try StockFlowTopologySystem.update(world)
         
@@ -277,17 +283,17 @@ import Testing
     }
     
     @Test func stockCycle() throws {
-        let stockA = frame.createNode(StockFlowDomain.Types.Stock, name: "A")
-        let rateAB = frame.createNode(StockFlowDomain.Types.FlowRate, name: "AB")
-        let stockB = frame.createNode(StockFlowDomain.Types.Stock, name: "B")
-        let rateBA = frame.createNode(StockFlowDomain.Types.FlowRate, name: "BA")
+        let stockA = draft.createNode(StockFlowDomain.Types.Stock, name: "A")
+        let rateAB = draft.createNode(StockFlowDomain.Types.FlowRate, name: "AB")
+        let stockB = draft.createNode(StockFlowDomain.Types.Stock, name: "B")
+        let rateBA = draft.createNode(StockFlowDomain.Types.FlowRate, name: "BA")
         
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: stockA, target: rateAB)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: rateAB, target: stockB)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: stockB, target: rateBA)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: rateBA, target: stockA)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: stockA, target: rateAB)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: rateAB, target: stockB)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: stockB, target: rateBA)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: rateBA, target: stockA)
         
-        let world = try accept(frame)
+        let world = try accept(draft)
         
         try StockFlowTopologySystem.update(world)
 
@@ -307,10 +313,10 @@ import Testing
     // MARK: - Attribute Handling
     
     @Test func stockWithAllowsNegativeTrue() throws {
-        let stockNeg = frame.createNode(StockFlowDomain.Types.Stock, name: "stock1", attributes: ["allows_negative": true])
-        let stockNotNeg = frame.createNode(StockFlowDomain.Types.Stock, name: "stock2", attributes: ["allows_negative": false])
+        let stockNeg = draft.createNode(StockFlowDomain.Types.Stock, name: "stock1", attributes: ["allows_negative": true])
+        let stockNotNeg = draft.createNode(StockFlowDomain.Types.Stock, name: "stock2", attributes: ["allows_negative": false])
         
-        let world = try accept(frame)
+        let world = try accept(draft)
         
         try StockFlowTopologySystem.update(world)
 

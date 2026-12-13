@@ -12,12 +12,13 @@ import Testing
 
 @Suite struct FlowsMetamodelTest {
     let design: Design
-    let frame: CompositeDraft
+    let draft: CompositeDraft
     let checker: ConstraintChecker
 
     init() throws {
         self.design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
-        self.frame = design.createVersion()
+        let transaction = design.beginTransaction()
+        self.draft = transaction.createComposite()
         self.checker = ConstraintChecker(design.metamodel)
     }
     
@@ -47,21 +48,21 @@ import Testing
     }
     
     @Test func constraintStockFlowRate() throws {
-        let a = frame.createNode(StockFlowDomain.Types.Stock, name: "a", attributes: ["formula": "0"])
-        let flow = frame.createNode(StockFlowDomain.Types.FlowRate, name: "f", attributes: ["formula": "0"])
-        let b = frame.createNode(StockFlowDomain.Types.Stock, name: "b", attributes: ["formula": "0"])
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: a, target: flow)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: flow, target: b)
-        try checker.validate(frame)
+        let a = draft.createNode(StockFlowDomain.Types.Stock, name: "a", attributes: ["formula": "0"])
+        let flow = draft.createNode(StockFlowDomain.Types.FlowRate, name: "f", attributes: ["formula": "0"])
+        let b = draft.createNode(StockFlowDomain.Types.Stock, name: "b", attributes: ["formula": "0"])
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: a, target: flow)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: flow, target: b)
+        try checker.validate(draft)
     }
     @Test func constraintStockFlowRateFlowFlow() throws {
-        let a = frame.createNode(StockFlowDomain.Types.Stock, name: "a", attributes: ["formula": "0"])
-        let flow = frame.createNode(StockFlowDomain.Types.FlowRate, name: "f", attributes: ["formula": "0"])
-        let b = frame.createNode(StockFlowDomain.Types.Stock, name: "b", attributes: ["formula": "0"])
-        let e1 = frame.createEdge(StockFlowDomain.Types.Flow, origin: a, target: b)
-        let e2 = frame.createEdge(StockFlowDomain.Types.Flow, origin: flow, target: flow)
+        let a = draft.createNode(StockFlowDomain.Types.Stock, name: "a", attributes: ["formula": "0"])
+        let flow = draft.createNode(StockFlowDomain.Types.FlowRate, name: "f", attributes: ["formula": "0"])
+        let b = draft.createNode(StockFlowDomain.Types.Stock, name: "b", attributes: ["formula": "0"])
+        let e1 = draft.createEdge(StockFlowDomain.Types.Flow, origin: a, target: b)
+        let e2 = draft.createEdge(StockFlowDomain.Types.Flow, origin: flow, target: flow)
         // plane.createEdge(.Flow, origin: flow, target: b)
-        let result = checker.diagnose(frame)
+        let result = checker.diagnose(draft)
         #expect(result.edgeRuleViolations.count == 2)
         let err1 = try #require(result.edgeRuleViolations[e1.objectID]?.first)
         let err2 = try #require(result.edgeRuleViolations[e2.objectID]?.first)

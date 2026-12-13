@@ -14,13 +14,15 @@ import Testing
 @Suite struct StockFlowSimulationDesignTests {
     let solverType: StockFlowSimulation.SolverType
     let design: Design
-    let frame: CompositeDraft
+    let transaction: Transaction
+    let draft: CompositeDraft
     let world: World
 
     init() throws {
         self.solverType = .euler
         self.design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
-        self.frame = design.createVersion()
+        self.transaction = design.beginTransaction()
+        self.draft = transaction.createComposite()
         self.world = World(design: design)
         self.world.addSchedule(Schedule(
             label: PlaneChangeSchedule.self,
@@ -29,8 +31,9 @@ import Testing
     }
 
     func accept() throws -> SimulationPlan {
-        let accepted = try design.accept(frame)
-        world.setVersion(accepted)
+        try design.commit(transaction)
+        let composite = try #require(design.version(draft.id))
+        world.setVersion(composite)
         try world.run(schedule: PlaneChangeSchedule.self)
         let plan: SimulationPlan = try #require(world.singleton())
         return plan
@@ -60,7 +63,7 @@ import Testing
     }
 
     @Test mutating func timeDependentExpression() throws {
-        let t = frame.createNode(StockFlowDomain.Types.Auxiliary, name: "t", attributes: ["formula": "time"])
+        let t = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "t", attributes: ["formula": "time"])
 
         let plan = try self.accept()
         let state = try self.run(plan, settings: SimulationSettings(initialTime: 1.0,
@@ -76,18 +79,18 @@ import Testing
     }
 
     @Test mutating func cloudOutflow() throws {
-        let stock = frame.createNode(StockFlowDomain.Types.Stock,
+        let stock = draft.createNode(StockFlowDomain.Types.Stock,
                                      name: "stock",
                                      attributes: ["formula": "10",
                                                   "allows_negative": false])
-        let flow = frame.createNode(StockFlowDomain.Types.FlowRate,
+        let flow = draft.createNode(StockFlowDomain.Types.FlowRate,
                                     name: "flow",
                                     attributes: ["formula": "100"])
-        let cloud = frame.createNode(StockFlowDomain.Types.Cloud,
+        let cloud = draft.createNode(StockFlowDomain.Types.Cloud,
                                      name: "cloud")
 
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: stock, target: flow)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: flow, target: cloud)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: stock, target: flow)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: flow, target: cloud)
 
         let plan = try accept()
 
@@ -99,18 +102,18 @@ import Testing
     }
 
     @Test mutating func cloudInflow() throws {
-        let stock = frame.createNode(StockFlowDomain.Types.Stock,
+        let stock = draft.createNode(StockFlowDomain.Types.Stock,
                                      name: "stock",
                                      attributes: ["formula": "0",
                                                   "allows_negative": false])
-        let flow = frame.createNode(StockFlowDomain.Types.FlowRate,
+        let flow = draft.createNode(StockFlowDomain.Types.FlowRate,
                                     name: "flow",
                                     attributes: ["formula": "100"])
-        let cloud = frame.createNode(StockFlowDomain.Types.Cloud,
+        let cloud = draft.createNode(StockFlowDomain.Types.Cloud,
                                      name: "cloud")
 
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: flow, target: stock)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: cloud, target: flow)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: flow, target: stock)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: cloud, target: flow)
 
         let plan = try accept()
 
@@ -122,20 +125,20 @@ import Testing
     }
 
     @Test mutating func nonNegativeToTwo() throws {
-        let source = frame.createNode(StockFlowDomain.Types.Stock,
+        let source = draft.createNode(StockFlowDomain.Types.Stock,
                                       name: "stock",
                                       attributes: ["formula": "12",
                                                    "allows_negative": false])
 
-        let a = frame.createNode(StockFlowDomain.Types.Stock, name: "a", attributes: ["formula": "0"])
-        let b = frame.createNode(StockFlowDomain.Types.Stock, name: "b", attributes: ["formula": "0"])
-        let aRate = frame.createNode(StockFlowDomain.Types.FlowRate, name: "a_rate", attributes: ["formula": "10"])
-        let bRate = frame.createNode(StockFlowDomain.Types.FlowRate, name: "b_rate", attributes: ["formula": "20"])
+        let a = draft.createNode(StockFlowDomain.Types.Stock, name: "a", attributes: ["formula": "0"])
+        let b = draft.createNode(StockFlowDomain.Types.Stock, name: "b", attributes: ["formula": "0"])
+        let aRate = draft.createNode(StockFlowDomain.Types.FlowRate, name: "a_rate", attributes: ["formula": "10"])
+        let bRate = draft.createNode(StockFlowDomain.Types.FlowRate, name: "b_rate", attributes: ["formula": "20"])
 
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: source, target: aRate)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: aRate, target: a)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: source, target: bRate)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: bRate, target: b)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: source, target: aRate)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: aRate, target: a)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: source, target: bRate)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: bRate, target: b)
 
         let plan = try accept()
 
@@ -147,12 +150,12 @@ import Testing
     }
 
     @Test mutating func compute() throws {
-        let kettle = frame.createNode(StockFlowDomain.Types.Stock, name: "kettle", attributes: ["formula": "1000"])
-        let flow = frame.createNode(StockFlowDomain.Types.FlowRate, name: "pour", attributes: ["formula": "100"])
-        let cup = frame.createNode(StockFlowDomain.Types.Stock, name: "cup", attributes: ["formula": "0"])
+        let kettle = draft.createNode(StockFlowDomain.Types.Stock, name: "kettle", attributes: ["formula": "1000"])
+        let flow = draft.createNode(StockFlowDomain.Types.FlowRate, name: "pour", attributes: ["formula": "100"])
+        let cup = draft.createNode(StockFlowDomain.Types.Stock, name: "cup", attributes: ["formula": "0"])
 
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: kettle, target: flow)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: flow, target: cup)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: kettle, target: flow)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: flow, target: cup)
 
         let plan = try accept()
 
@@ -169,18 +172,18 @@ import Testing
     }
 
     @Test mutating func graphicalFunction() throws {
-        let p1 = frame.createNode(StockFlowDomain.Types.Auxiliary, name: "p1", attributes: ["formula": "0"])
-        let g1 = frame.createNode(StockFlowDomain.Types.GraphicalFunction, name: "g1")
-        let p2 = frame.createNode(StockFlowDomain.Types.Auxiliary, name: "p2", attributes: ["formula": "0"])
+        let p1 = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "p1", attributes: ["formula": "0"])
+        let g1 = draft.createNode(StockFlowDomain.Types.GraphicalFunction, name: "g1")
+        let p2 = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "p2", attributes: ["formula": "0"])
         let points = [Point(0.0, 10.0), Point(1.0, 10.0)]
-        let g2 = frame.createNode(StockFlowDomain.Types.GraphicalFunction, name: "g2",
+        let g2 = draft.createNode(StockFlowDomain.Types.GraphicalFunction, name: "g2",
                                   attributes: ["graphical_function_points": Variant(points)])
-        let aux = frame.createNode(StockFlowDomain.Types.Auxiliary, name: "a", attributes: ["formula": "g1 + g2"])
+        let aux = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "a", attributes: ["formula": "g1 + g2"])
 
-        frame.createEdge(StockFlowDomain.Types.Parameter, origin: g1, target: aux)
-        frame.createEdge(StockFlowDomain.Types.Parameter, origin: g2, target: aux)
-        frame.createEdge(StockFlowDomain.Types.Parameter, origin: p1, target: g1)
-        frame.createEdge(StockFlowDomain.Types.Parameter, origin: p2, target: g2)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: g1, target: aux)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: g2, target: aux)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: p1, target: g1)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: p2, target: g2)
 
         let plan = try accept()
 
@@ -193,22 +196,22 @@ import Testing
     }
 
     @Test mutating func delay() throws {
-        let input = frame.createNode(StockFlowDomain.Types.Auxiliary,
+        let input = draft.createNode(StockFlowDomain.Types.Auxiliary,
                                      name: "input",
                                      attributes: ["formula": "10"])
-        let delay0 = frame.createNode(StockFlowDomain.Types.Delay,
+        let delay0 = draft.createNode(StockFlowDomain.Types.Delay,
                                       name: "delay0",
                                       attributes: [ "delay_duration": 0, "initial_value": 0.0, ])
-        let delay1 = frame.createNode(StockFlowDomain.Types.Delay,
+        let delay1 = draft.createNode(StockFlowDomain.Types.Delay,
                                       name: "delay1",
                                       attributes: [ "delay_duration": 1, "initial_value": 0.0, ])
-        let delay3 = frame.createNode(StockFlowDomain.Types.Delay,
+        let delay3 = draft.createNode(StockFlowDomain.Types.Delay,
                                       name: "delay3",
                                       attributes: [ "delay_duration": 3, "initial_value": 0.0, ])
 
-        frame.createEdge(StockFlowDomain.Types.Parameter, origin: input, target: delay0)
-        frame.createEdge(StockFlowDomain.Types.Parameter, origin: input, target: delay1)
-        frame.createEdge(StockFlowDomain.Types.Parameter, origin: input, target: delay3)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: input, target: delay0)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: input, target: delay1)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: input, target: delay3)
 
         let plan = try accept()
 
@@ -246,13 +249,13 @@ import Testing
     }
 
     @Test mutating func divByZeroFlow() throws {
-        let stock = frame.createNode(StockFlowDomain.Types.Stock,
+        let stock = draft.createNode(StockFlowDomain.Types.Stock,
                                      name: "stock",
                                      attributes: ["formula": "0"])
-        let flow = frame.createNode(StockFlowDomain.Types.FlowRate,
+        let flow = draft.createNode(StockFlowDomain.Types.FlowRate,
                                     name: "flow",
                                     attributes: ["formula": "1 / 0"])
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: flow, target: stock)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: flow, target: stock)
 
         let plan = try accept()
 

@@ -11,26 +11,29 @@ import Testing
 
 @Suite struct NameValidationSystemTests {
     let design: Design
-    let frame: CompositeDraft
-    
+    let transaction: Transaction
+    let draft: CompositeDraft
+
     init() throws {
         self.design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
-        self.frame = design.createVersion()
+        self.transaction = design.beginTransaction()
+        self.draft = transaction.createComposite()
     }
     
     func accept(_ frame: CompositeDraft) throws -> World {
-        let accepted = try design.accept(frame)
-        let world = World(design: design, version: accepted)
-        
+        try design.commit(transaction)
+        let composite = try #require(design.version(draft.id))
+        let world = World(design: design, version: composite)
+
         try NameNormalizationSystem.update(world)
         try NameValidationSystem.update(world)
         return world
     }
     
     @Test func empty() throws {
-        let object = frame.createNode(StockFlowDomain.Types.Note, name: "note")
+        let object = draft.createNode(StockFlowDomain.Types.Note, name: "note")
         
-        let world = try accept(frame)
+        let world = try accept(draft)
         try ComputationOrderSystem.update(world)
         try NameValidationSystem.update(world)
         
@@ -39,9 +42,9 @@ import Testing
     }
     
     @Test func trimmedName() throws {
-        let object = frame.createNode(StockFlowDomain.Types.Auxiliary, name: "  object \n")
+        let object = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "  object \n")
 
-        let world = try accept(frame)
+        let world = try accept(draft)
         try ComputationOrderSystem.update(world)
         try NameValidationSystem.update(world)
         
@@ -50,10 +53,10 @@ import Testing
     }
     
     @Test func duplicateName() throws {
-        let object = frame.createNode(StockFlowDomain.Types.Auxiliary, name: "object")
-        let dupe = frame.createNode(StockFlowDomain.Types.Auxiliary, name: " object")
+        let object = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "object")
+        let dupe = draft.createNode(StockFlowDomain.Types.Auxiliary, name: " object")
 
-        let world = try accept(frame)
+        let world = try accept(draft)
         try ComputationOrderSystem.update(world)
         try NameValidationSystem.update(world)
         
@@ -68,9 +71,9 @@ import Testing
     }
     
     @Test func reservedName() throws {
-        let object = frame.createNode(StockFlowDomain.Types.Auxiliary, name: "time")
+        let object = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "time")
 
-        let world = try accept(frame)
+        let world = try accept(draft)
         try ComputationOrderSystem.update(world)
         try NameValidationSystem.update(world)
         
@@ -80,11 +83,11 @@ import Testing
     }
 
     @Test func validAndDuplicateMix() throws {
-        let object = frame.createNode(StockFlowDomain.Types.Auxiliary, name: "object")
-        let dupe = frame.createNode(StockFlowDomain.Types.Auxiliary, name: "object")
-        let single = frame.createNode(StockFlowDomain.Types.Auxiliary, name: "single")
+        let object = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "object")
+        let dupe = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "object")
+        let single = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "single")
 
-        let world = try accept(frame)
+        let world = try accept(draft)
         try ComputationOrderSystem.update(world)
         try NameValidationSystem.update(world)
         

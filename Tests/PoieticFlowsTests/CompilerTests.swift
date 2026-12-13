@@ -28,12 +28,14 @@ extension CompositeDraft {
 
 @Suite struct CompilerTest {
     let design: Design
-    let frame: CompositeDraft
+    let transaction: Transaction
+    let draft: CompositeDraft
     let world: World
     
     init() throws {
         self.design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
-        self.frame = design.createVersion()
+        self.transaction = design.beginTransaction()
+        self.draft = transaction.createComposite()
         self.world = World(design: design)
         self.world.addSchedule(Schedule(
             label: PlaneChangeSchedule.self,
@@ -42,8 +44,9 @@ extension CompositeDraft {
     }
    
     func acceptAndUpdate() throws {
-        let accepted = try design.accept(frame)
-        world.setVersion(accepted)
+        try design.commit(transaction)
+        let composite = try #require(design.version(draft.id))
+        world.setVersion(composite)
         try world.run(schedule: PlaneChangeSchedule.self)
     }
     
@@ -56,10 +59,10 @@ extension CompositeDraft {
     }
     
     @Test func computedVariables() throws {
-        frame.createNode(StockFlowDomain.Types.Stock, name: "a", attributes: ["formula": "0"])
-        frame.createNode(StockFlowDomain.Types.Stock, name: "b", attributes: ["formula": "0"])
-        frame.createNode(StockFlowDomain.Types.Stock, name: "c", attributes: ["formula": "0"])
-        frame.createNode(StockFlowDomain.Types.Note, name: "note")
+        draft.createNode(StockFlowDomain.Types.Stock, name: "a", attributes: ["formula": "0"])
+        draft.createNode(StockFlowDomain.Types.Stock, name: "b", attributes: ["formula": "0"])
+        draft.createNode(StockFlowDomain.Types.Stock, name: "c", attributes: ["formula": "0"])
+        draft.createNode(StockFlowDomain.Types.Note, name: "note")
         
         try acceptAndUpdate()
         let plan: SimulationPlan = try #require(world.singleton())
@@ -71,8 +74,8 @@ extension CompositeDraft {
     
     @Test func duplicateName() throws {
         // Testing whether the planner picks-up the InvalidName tag (regression after name normalisation)
-        frame.createNode(StockFlowDomain.Types.Auxiliary, name: "x", attributes: ["formula": "10"])
-        frame.createNode(StockFlowDomain.Types.Auxiliary, name: "x", attributes: ["formula": "20"])
+        draft.createNode(StockFlowDomain.Types.Auxiliary, name: "x", attributes: ["formula": "10"])
+        draft.createNode(StockFlowDomain.Types.Auxiliary, name: "x", attributes: ["formula": "20"])
         
         try acceptAndUpdate()
         let plan: SimulationPlan? = world.singleton()
@@ -81,7 +84,7 @@ extension CompositeDraft {
 
     @Test func reservedName() throws {
         // Testing whether the planner picks-up the InvalidName tag (regression after name normalisation)
-        frame.createNode(StockFlowDomain.Types.Auxiliary, name: "time", attributes: ["formula": "10"])
+        draft.createNode(StockFlowDomain.Types.Auxiliary, name: "time", attributes: ["formula": "10"])
         
         try acceptAndUpdate()
         let plan: SimulationPlan? = world.singleton()
@@ -89,7 +92,7 @@ extension CompositeDraft {
     }
 
     @Test func badFunctionName() throws {
-        let aux = frame.createNode(StockFlowDomain.Types.Auxiliary, name: "a", attributes: ["formula": "nonexistent(10)"])
+        let aux = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "a", attributes: ["formula": "nonexistent(10)"])
         
         try acceptAndUpdate()
         let plan: SimulationPlan? = world.singleton()
@@ -101,7 +104,7 @@ extension CompositeDraft {
     }
 
     @Test func singleComputedVariable() throws {
-        let _ = frame.createNode(StockFlowDomain.Types.Auxiliary, name: "a", attributes: ["formula": "if(time < 2, 0, 1)"])
+        let _ = draft.createNode(StockFlowDomain.Types.Auxiliary, name: "a", attributes: ["formula": "if(time < 2, 0, 1)"])
         
         try acceptAndUpdate()
         let plan: SimulationPlan = try #require(world.singleton())
@@ -111,12 +114,12 @@ extension CompositeDraft {
     }
 
     @Test func inflowOutflow() throws {
-        let a = frame.createNode(StockFlowDomain.Types.Stock, name: "a", attributes: ["formula": "0"])
-        let flow = frame.createNode(StockFlowDomain.Types.FlowRate, name: "f", attributes: ["formula": "1"])
-        let b = frame.createNode(StockFlowDomain.Types.Stock, name: "b", attributes: ["formula": "0"])
+        let a = draft.createNode(StockFlowDomain.Types.Stock, name: "a", attributes: ["formula": "0"])
+        let flow = draft.createNode(StockFlowDomain.Types.FlowRate, name: "f", attributes: ["formula": "1"])
+        let b = draft.createNode(StockFlowDomain.Types.Stock, name: "b", attributes: ["formula": "0"])
 
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: a, target: flow)
-        frame.createEdge(StockFlowDomain.Types.Flow, origin: flow, target: b)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: a, target: flow)
+        draft.createEdge(StockFlowDomain.Types.Flow, origin: flow, target: b)
         
         try acceptAndUpdate()
         let plan: SimulationPlan = try #require(world.singleton())
@@ -137,7 +140,7 @@ extension CompositeDraft {
     }
     
     @Test func disconnectedGraphicalFunction() throws {
-        let gf = frame.createNode(StockFlowDomain.Types.GraphicalFunction,
+        let gf = draft.createNode(StockFlowDomain.Types.GraphicalFunction,
                                   name: "g")
 
         try acceptAndUpdate()
@@ -149,14 +152,14 @@ extension CompositeDraft {
 
     @Test func graphicalFunctionComputation() throws {
         let points = [Point(x:0, y:0), Point(x: 10, y:10)]
-        let p = frame.createNode(StockFlowDomain.Types.Auxiliary, name:"p", attributes: ["formula": "0"])
-        let gf = frame.createNode(StockFlowDomain.Types.GraphicalFunction,
+        let p = draft.createNode(StockFlowDomain.Types.Auxiliary, name:"p", attributes: ["formula": "0"])
+        let gf = draft.createNode(StockFlowDomain.Types.GraphicalFunction,
                                   name: "g",
                                   attributes: ["graphical_function_points": Variant(points)])
-        let aux = frame.createNode(StockFlowDomain.Types.Auxiliary, name:"a", attributes: ["formula": "g"])
+        let aux = draft.createNode(StockFlowDomain.Types.Auxiliary, name:"a", attributes: ["formula": "g"])
 
-        frame.createEdge(StockFlowDomain.Types.Parameter, origin: p, target: gf)
-        frame.createEdge(StockFlowDomain.Types.Parameter, origin: gf, target: aux)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: p, target: gf)
+        draft.createEdge(StockFlowDomain.Types.Parameter, origin: gf, target: aux)
 
         try acceptAndUpdate()
         let plan: SimulationPlan = try #require(world.singleton())
