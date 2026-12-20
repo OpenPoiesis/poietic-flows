@@ -22,7 +22,7 @@ import Testing
 
     func accept(_ frame: CompositeDraft) throws -> World {
         try design.commit(transaction)
-        let composite = try #require(design.version(draft.id))
+        let composite = try #require(design.compositeVersion(draft.id))
         let world = World(design: design, version: composite)
         return world
     }
@@ -125,7 +125,7 @@ import Testing
     
     func accept(_ frame: CompositeDraft) throws -> World {
         try design.commit(transaction)
-        let composite = try #require(design.version(draft.id))
+        let composite = try #require(design.compositeVersion(draft.id))
         let world = World(design: design, version: composite)
         return world
     }

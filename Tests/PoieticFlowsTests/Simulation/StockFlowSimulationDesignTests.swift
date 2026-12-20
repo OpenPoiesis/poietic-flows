@@ -32,7 +32,7 @@ import Testing
 
     func accept() throws -> SimulationPlan {
         try design.commit(transaction)
-        let composite = try #require(design.version(draft.id))
+        let composite = try #require(design.compositeVersion(draft.id))
         world.setVersion(composite)
         try world.run(schedule: PlaneChangeSchedule.self)
         let plan: SimulationPlan = try #require(world.singleton())

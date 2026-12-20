@@ -45,7 +45,7 @@ extension CompositeDraft {
    
     func acceptAndUpdate() throws {
         try design.commit(transaction)
-        let composite = try #require(design.version(draft.id))
+        let composite = try #require(design.compositeVersion(draft.id))
         world.setVersion(composite)
         try world.run(schedule: PlaneChangeSchedule.self)
     }
