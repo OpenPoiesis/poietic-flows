@@ -89,4 +89,25 @@ import Testing
         #expect(component.objects[2].objectID == aux.objectID)
 
     }
+    @Test func independentObjectsFollowCompositeOrder() throws {
+        let high = draft.create(StockFlowDomain.Types.Auxiliary,
+                                objectID: ObjectID(intValue: 30),
+                                topology: .node,
+                                attributes: ["name": "high", "formula": "0"])
+        let low = draft.create(StockFlowDomain.Types.Auxiliary,
+                               objectID: ObjectID(intValue: 10),
+                               topology: .node,
+                               attributes: ["name": "low", "formula": "0"])
+        let middle = draft.create(StockFlowDomain.Types.Auxiliary,
+                                  objectID: ObjectID(intValue: 20),
+                                  topology: .node,
+                                  attributes: ["name": "middle", "formula": "0"])
+
+        let world = try accept(draft)
+        try ComputationOrderSystem.update(world)
+
+        let component: SimulationOrder = try #require(world.singleton())
+        let ids = component.objects.map { $0.objectID }
+        #expect(ids == [high.objectID, low.objectID, middle.objectID])
+    }
 }

@@ -51,8 +51,12 @@ public struct ComputationOrderSystem: System {
         world.setSingleton(orderComponent)
     }
     
-    static func filterSimulationObjects(composite: CompositeVersion) -> [ObjectID:SimulationRole] {
-        var result: [ObjectID:SimulationRole] = [:]
+    /// Return simulation objects with their simulation roles.
+    ///
+    /// The order of the returned objects is the order of the composite's objects.
+    ///
+    static func filterSimulationObjects(composite: CompositeVersion) -> [(object: ObjectVersion, role: SimulationRole)] {
+        var result: [(object: ObjectVersion, role: SimulationRole)] = []
         for object in composite.objects {
             let role: SimulationRole
 
@@ -69,24 +73,34 @@ public struct ComputationOrderSystem: System {
             else { // Not a simulation object
                 continue
             }
-            result[object.objectID] = role
+            result.append((object: object, role: role))
         }
         return result
     }
     
+    /// Return simulation objects in computational dependency order.
+    ///
+    /// When several objects are available at the same time, the object that
+    /// appears earliest in the composite's object order is chosen.
+    ///
     static func orderedObjects(world: World, composite: CompositeVersion) -> [(object: ObjectVersion, role: SimulationRole)]? {
         // TODO: Replace with SimulationObject trait once we have it (there are practical reasons we don't yet)
         // TODO: Should we use Trait.Stock?
-        let unordered = filterSimulationObjects(composite: composite)
+        let simulationObjects = filterSimulationObjects(composite: composite)
+        /// NOTE: Object IDs and version IDs within a composite are guaranteed to be unique;
+        ///       this is safe dictionary construction.
+        let roles = Dictionary(uniqueKeysWithValues: simulationObjects.map {
+            ($0.object.objectID, $0.role)
+        })
 
-        let parameterEdges:[DesignObjectEdge] = composite.edges.filter {
+        let parameterEdges: [DesignObjectEdge] = composite.edges.filter {
             $0.object.type.matches(StockFlowDomain.Types.Parameter)
         }
 
-        let parameterDependency = Graph(nodes: Array(unordered.keys),
-                                        edges: parameterEdges)
+        let nodeIDs = simulationObjects.map { $0.object.objectID }
+        let parameterDependency = Graph(nodes: nodeIDs, edges: parameterEdges)
         
-        guard let ordered:[ObjectID] = parameterDependency.topologicalSort() else {
+        guard let ordered: [ObjectID] = parameterDependency.topologicalSort() else {
             let cycleEdges = parameterDependency.cycles()
             var nodes: Set<ObjectID> = Set()
             
@@ -120,7 +134,7 @@ public struct ComputationOrderSystem: System {
 
         let result: [(object: ObjectVersion, role: SimulationRole)] = ordered.compactMap {
             guard let object = composite[$0],
-                  let role = unordered[$0]
+                  let role = roles[$0]
             else { return nil }
             return (object: object, role: role)
         }
